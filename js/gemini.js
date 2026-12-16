@@ -168,7 +168,47 @@ async function callGeminiJson(options) {
 /* Generación de actividades                                           */
 /* ------------------------------------------------------------------ */
 
-function buildGenerationPrompt(difficulty, wantValid, retryNote) {
+const GENERATION_CONTEXTS = [
+  'la preparación de una exposición temporal en un museo',
+  'la organización de una emisión en una radio comunitaria',
+  'las pruebas de un prototipo en un taller de diseño',
+  'la planificación de una ruta para una estación científica',
+  'la coordinación de un festival de cine local',
+  'la conservación de un jardín botánico',
+  'la edición de un libro ilustrado en una pequeña editorial',
+  'la instalación de una muestra en un observatorio',
+  'la preparación de un menú para una feria gastronómica',
+  'la clasificación de piezas en un archivo histórico',
+  'la grabación de una banda sonora en un estudio',
+  'la gestión de reservas en un centro cultural',
+];
+
+const GENERATION_STYLES = [
+  'una nota breve de coordinación entre personas del equipo',
+  'un informe conciso de lo que se ha comprobado',
+  'una descripción de decisiones tomadas durante la planificación',
+  'un aviso claro dirigido a quienes participan en la actividad',
+  'un relato breve de una situación concreta, sin diálogo directo',
+  'un resumen de incidencias y condiciones para continuar',
+];
+
+let previousGenerationContext = null;
+let previousGenerationStyle = null;
+
+function chooseDifferent(options, previous) {
+  const choices = options.filter((option) => option !== previous);
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+
+function chooseGenerationVariation() {
+  const context = chooseDifferent(GENERATION_CONTEXTS, previousGenerationContext);
+  const style = chooseDifferent(GENERATION_STYLES, previousGenerationStyle);
+  previousGenerationContext = context;
+  previousGenerationStyle = style;
+  return { context, style };
+}
+
+function buildGenerationPrompt(difficulty, wantValid, retryNote, variation) {
   const level = difficulty === 'examen'
     ? `DIFICULTAD TIPO EXAMEN: el razonamiento debe requerir entre 3 y 5 pasos de deducción. Incluye al menos uno de estos recursos: reducción al absurdo, eliminación de la disyunción con subpruebas, prueba condicional, contrapositiva o leyes de De Morgan. Evita los ejercicios triviales de una sola aplicación de modus ponens.`
     : `DIFICULTAD BÁSICA: el razonamiento debe resolverse en 1 o 2 pasos directos (modus ponens, modus tollens, silogismo disyuntivo, introducción/eliminación de conjunción). Usa un lenguaje claro y sin ambigüedades.`;
@@ -185,6 +225,14 @@ Diseña un ejercicio de razonamiento lógico en español con exactamente 3 varia
 ${level}
 
 ${validityNote}
+
+VARIEDAD DE CONTEXTO Y REDACCIÓN
+- Usa como contexto concreto: ${variation.context}.
+- Redáctalo con este enfoque: ${variation.style}.
+- Mantén el mismo contexto en las tres variables, las premisas y la conclusión; evita los ejemplos típicos de lluvia, calles, exámenes y partidos.
+- No repitas una plantilla fija: evita que todas las premisas empiecen por «Si» o que el ejercicio sea siempre una cadena a → b, b → c, a ⊢ c.
+- Cuando la fórmula lo permita, alterna construcciones correctas como «Q siempre que P», «P es suficiente para Q», «Q es necesaria para P» o «P solo si Q»; no las uses si cambian el sentido lógico.
+- Varía también los hechos, negaciones, conjunciones y disyunciones que aparecen, respetando la dificultad y la validez solicitadas.
 
 REGLAS OBLIGATORIAS
 1. Usa únicamente las variables a, b y c. Cada una debe tener un significado breve y claro.
@@ -318,11 +366,12 @@ function normalizeExercise(raw, difficulty) {
 
 export async function generateExercise(difficulty = 'basico') {
   const wantValid = Math.random() < 0.5;
+  const variation = chooseGenerationVariation();
   let lastError = null;
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const raw = await callGeminiJson({
-      prompt: buildGenerationPrompt(difficulty, wantValid, attempt ? lastError?.message : ''),
+      prompt: buildGenerationPrompt(difficulty, wantValid, attempt ? lastError?.message : '', variation),
       temperature: 0.9,
     });
 

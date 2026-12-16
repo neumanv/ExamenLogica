@@ -21,6 +21,10 @@
       </span>
     </a>
     <div class="header-actions">
+      <button type="button" class="btn btn-secondary btn-sm" id="open-rules"
+              aria-haspopup="dialog" aria-controls="rules-dialog">
+        Chuleta de reglas
+      </button>
       <button type="button" class="btn btn-secondary btn-sm history-toggle" id="history-toggle"
               aria-controls="history-panel" aria-expanded="false">
         Historial <span class="history-toggle-count" id="history-toggle-count">0</span>
@@ -46,9 +50,9 @@
           <button type="button" data-difficulty="basico" aria-pressed="true">Básico</button>
           <button type="button" data-difficulty="examen" aria-pressed="false">Tipo Examen</button>
         </div>
-        <button type="button" class="btn btn-primary btn-lg" id="generate">
+        <button type="button" class="btn btn-primary btn-lg" id="generate" disabled aria-busy="true">
           <span class="spinner" aria-hidden="true"></span>
-          <span>Generar actividad</span>
+          <span class="generate-label">Preparando actividad…</span>
         </button>
       </div>
 
@@ -323,30 +327,59 @@
 
 <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
 
-<datalist id="fitch-rules">
-  <option value="Premisa adicional"></option>
-  <option value="Repetición"></option>
-  <option value="I→"></option>
-  <option value="E→"></option>
-  <option value="I¬"></option>
-  <option value="E¬"></option>
-  <option value="I∧"></option>
-  <option value="E∧"></option>
-  <option value="I∨"></option>
-  <option value="E∨"></option>
-  <option value="I↔"></option>
-  <option value="E↔"></option>
-  <option value="Modus Tollens"></option>
-  <option value="Transitiva condicional"></option>
-  <option value="Silogismo Hipotético"></option>
-  <option value="Silogismo Disyuntivo"></option>
-  <option value="Dilema Constructivo"></option>
-  <option value="De Morgan"></option>
-  <option value="Doble Negación"></option>
-  <option value="Reducción al absurdo"></option>
-  <option value="Ex falso quodlibet"></option>
-  <option value="Teorema"></option>
-</datalist>
+<dialog id="rules-dialog" class="rules-dialog" aria-labelledby="rules-title">
+  <div class="rules-dialog-inner">
+    <div class="rules-dialog-head">
+      <div>
+        <p class="eyebrow">Material de apoyo</p>
+        <h2 id="rules-title">Chuleta de reglas</h2>
+      </div>
+      <button type="button" class="icon-btn" id="close-rules" aria-label="Cerrar chuleta">×</button>
+    </div>
+    <div class="rules-tabs" id="rules-tabs" role="group" aria-label="Páginas de la chuleta">
+      <button type="button" class="rules-tab" data-rule-tab="0" aria-pressed="true">Básicas</button>
+      <button type="button" class="rules-tab" data-rule-tab="1" aria-pressed="false">Derivadas I</button>
+      <button type="button" class="rules-tab" data-rule-tab="2" aria-pressed="false">Derivadas II</button>
+      <button type="button" class="rules-tab" data-rule-tab="3" aria-pressed="false">Tablas de verdad</button>
+    </div>
+    <div class="rules-pages" id="rules-pages">
+      <figure class="rules-sheet" data-rule-sheet="0">
+        <img src="assets/rules/01_reglas_basicas.png" alt="Reglas básicas de inferencia de la lógica proposicional" decoding="async">
+      </figure>
+      <figure class="rules-sheet" data-rule-sheet="1" hidden>
+        <img src="assets/rules/02_reglas_derivadas_I.png" alt="Reglas derivadas I: equivalencias y transformaciones algebraicas" decoding="async">
+      </figure>
+      <figure class="rules-sheet" data-rule-sheet="2" hidden>
+        <img src="assets/rules/03_reglas_derivadas_II.png" alt="Reglas derivadas II: negación, razonamiento indirecto y definiciones" decoding="async">
+      </figure>
+      <section class="rules-sheet rules-truth-sheet" data-rule-sheet="3" aria-label="Trucos para tablas de verdad" hidden>
+        <div class="truth-tips">
+          <div class="truth-tip">
+            <span class="truth-symbol">¬p</span>
+            <p><strong>Negación:</strong> invierte el valor; 0 pasa a 1 y 1 pasa a 0.</p>
+          </div>
+          <div class="truth-tip">
+            <span class="truth-symbol">p ∧ q</span>
+            <p><strong>Conjunción:</strong> solo da 1 cuando ambos son 1.</p>
+          </div>
+          <div class="truth-tip">
+            <span class="truth-symbol">p ∨ q</span>
+            <p><strong>Disyunción:</strong> solo da 0 cuando ambos son 0.</p>
+          </div>
+          <div class="truth-tip truth-tip-implication">
+            <span class="truth-symbol">p → q</span>
+            <p><strong>Condicional:</strong> solo da 0 en el caso 1 → 0; en los otros tres casos da 1.</p>
+          </div>
+          <div class="truth-tip">
+            <span class="truth-symbol">p ↔ q</span>
+            <p><strong>Bicondicional:</strong> da 1 cuando los valores coinciden.</p>
+          </div>
+          <p class="truth-tip-method"><strong>Para fórmulas largas:</strong> calcula primero las subfórmulas entre paréntesis y deja la conectiva principal para el final.</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</dialog>
 
 <script type="module" src="js/app.js"></script>
 </body>

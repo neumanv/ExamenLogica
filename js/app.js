@@ -55,6 +55,9 @@ let annotationDrag = null;
 init();
 
 async function init() {
+  // Bind before awaiting config so the visible button cannot miss its first click.
+  $('#generate').addEventListener('click', handleGenerate);
+
   let configError = null;
   try {
     await loadConfig();
@@ -806,7 +809,13 @@ function updateBusyUI() {
   }
 
   const generate = $('#generate');
-  if (generate) generate.disabled = state.busy.generate;
+  if (generate) {
+    generate.disabled = state.busy.generate;
+    generate.classList.toggle('is-loading', state.busy.generate);
+    generate.setAttribute('aria-busy', String(state.busy.generate));
+    const label = generate.querySelector('.generate-label');
+    if (label) label.textContent = state.busy.generate ? 'Generando…' : 'Generar actividad';
+  }
 
   const reset = $('#reset-answers');
   if (reset) reset.disabled = state.busy.all;
@@ -1037,6 +1046,15 @@ function syncDifficulty() {
   });
 }
 
+function selectRuleSheet(index) {
+  $$('#rules-tabs [data-rule-tab]').forEach((tab) => {
+    tab.setAttribute('aria-pressed', String(Number(tab.dataset.ruleTab) === index));
+  });
+  $$('#rules-pages [data-rule-sheet]').forEach((sheet) => {
+    sheet.hidden = Number(sheet.dataset.ruleSheet) !== index;
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Eventos estáticos                                                   */
 /* ------------------------------------------------------------------ */
@@ -1050,8 +1068,19 @@ function bindStaticUI() {
     });
   });
 
-  $('#generate').addEventListener('click', handleGenerate);
   $('#load-demo').addEventListener('click', handleDemo);
+  $('#open-rules').addEventListener('click', () => {
+    selectRuleSheet(0);
+    $('#rules-dialog').showModal();
+  });
+  $('#close-rules').addEventListener('click', () => $('#rules-dialog').close());
+  $('#rules-tabs').addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-rule-tab]');
+    if (tab) selectRuleSheet(Number(tab.dataset.ruleTab));
+  });
+  $('#rules-dialog').addEventListener('click', (event) => {
+    if (event.target === event.currentTarget) event.currentTarget.close();
+  });
   $('#new-activity').addEventListener('click', goHome);
   $('#back-to-exercise').addEventListener('click', goExercise);
   $('#reset-answers').addEventListener('click', resetAnswers);

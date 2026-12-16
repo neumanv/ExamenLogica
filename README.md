@@ -6,7 +6,7 @@ Aplicación web para practicar **lógica proposicional** con la metodología de 
 2. **Deducción natural estilo Fitch** con subpruebas (2.00 pt).
 3. **Tabla de verdad binaria** 0/1 (2.00 pt).
 
-La nota final se calcula sobre **5.00 puntos** y se muestra también su equivalente sobre 10. Las actividades nuevas y las correcciones detalladas de los apartados 1 y 2 usan IA; la comprobación lógica de fondo (equivalencias, tablas de verdad y validez) se hace con un motor local determinista, por lo que la app también funciona sin conexión ni API Key con ejercicios de ejemplo y corrección local. La integración disponible actualmente usa la API de Google y admite los dos modelos indicados abajo.
+La nota final se calcula sobre **5.00 puntos** y se muestra también su equivalente sobre 10. La aplicación incluye una **chuleta visual de reglas de inferencia** accesible desde el botón de la cabecera. Las actividades nuevas y las correcciones detalladas de los apartados 1 y 2 usan IA; la comprobación lógica de fondo (equivalencias, tablas de verdad y validez) se hace con un motor local determinista, por lo que la app también funciona sin conexión ni API Key con ejercicios de ejemplo y corrección local. La integración disponible actualmente usa la API de Google y admite los dos modelos indicados abajo.
 
 ## Cómo ejecutarla
 
@@ -73,12 +73,13 @@ Al corregir un apartado con API Key configurada, se envía al proveedor de IA la
 ### Apartado 2 · Deducción natural estilo Fitch
 
 - Las premisas 1–4 y el objetivo `⊢ conclusión` aparecen en la columna izquierda.
+- El botón **Chuleta de reglas** de la cabecera abre tres láminas de apoyo proposicionales y una pestaña con trucos para tablas de verdad, todo ajustado a la ventana y sin desplazamiento; cambia de página con los botones y ciérrala con `Esc` o con **×**.
 - Editor de pasos numerados desde 5, con sangría visual y barra vertical de Fitch:
   - **+ Añadir línea**: añade un paso al nivel actual.
   - **+ Abrir subprueba**: añade un supuesto un nivel más adentro con la regla «Premisa adicional».
   - **Cerrar subprueba**: saca la línea siguiente al nivel exterior.
   - Flechas `←` / `→` para ajustar la sangría de cada línea y `×` para eliminarla (como máximo 4 niveles y 40 líneas).
-- Reglas con autocompletado en español: `Premisa adicional`, `Repetición`, `I→`, `E→`, `I¬`, `E¬`, `I∧`, `E∧`, `I∨`, `E∨`, `Modus Tollens`, `Transitiva condicional`, `Silogismo hipotético`, `Silogismo disyuntivo`, `Dilema constructivo`, `De Morgan`, `Doble negación`, `Reducción al absurdo`, `Ex falso quodlibet` y `Teorema`.
+- La columna **Regla** es un desplegable de opciones (no admite escritura): `Premisa adicional`, `Repetición`, `I→`, `E→`, `I¬`, `E¬`, `I∧`, `E∧`, `I∨`, `E∨`, `I↔`, `E↔`, `Modus Tollens`, `Transitiva condicional`, `Silogismo hipotético`, `Silogismo disyuntivo`, `Dilema constructivo`, `De Morgan`, `Doble negación`, `Reducción al absurdo`, `Ex falso quodlibet` y `Teorema`.
 - Referencias como `1, 2` o rangos `6-8`.
 - Corrector local: comprueba la sintaxis, que cada paso se siga semánticamente de las premisas y supuestos disponibles (respetando el ámbito de las subpruebas), que las referencias existan y sean anteriores, y que se alcance la conclusión en el ámbito principal. Puntuación: hasta 1.20 por los pasos derivados correctos + 0.80 por llegar a la conclusión si el razonamiento es válido (o por no pretender demostrarla si no es válido). No hay selector de validez.
 - Al corregir se muestra siempre la **solución**: si el razonamiento es válido, la deducción de referencia (o una reducción al absurdo automática si el esquema de referencia no es válido). Si ya has empezado una deducción que coincide con el inicio de la solución y aún no has llegado a la conclusión, se muestran tus líneas y se continúa la solución desde la línea siguiente. En los razonamientos no válidos se explica que no existe deducción y se muestra el contraejemplo.
@@ -123,6 +124,7 @@ js/formalization.js     Apartado 1: montaje, corrección local y fusión con IA
 js/fitch.js             Apartado 2: editor Fitch, subpruebas y corrección local
 js/truthtable.js        Apartado 3: tabla editable, columnas auxiliares y corrección
 js/dom.js               Utilidades de DOM, avisos y formato
+assets/rules/           Tres láminas de referencia de lógica proposicional
 server.mjs              Servidor estático sin dependencias (npm start)
 ```
 

@@ -284,9 +284,15 @@ function setCellValue(cell, value) {
 
 function clearStatuses() {
   if (!rootEl) return;
+  rootEl.querySelectorAll('.tt-cell[data-status]').forEach((cell) => {
+    const value = getCellValue(cell);
+    cell.textContent = value === null ? '' : String(value);
+    cell.classList.toggle('is-empty', value === null);
+  });
   rootEl.querySelectorAll('[data-status]').forEach((element) => element.removeAttribute('data-status'));
   rootEl.querySelectorAll('.expected').forEach((element) => element.remove());
   rootEl.querySelectorAll('.tt-derived').forEach((element) => element.classList.remove('is-ok', 'is-bad'));
+  for (let row = 0; row < 8; row += 1) updateDerivedRow(row);
 }
 
 function derivedConjunction(data, row) {
@@ -624,7 +630,7 @@ export function showFeedback(result) {
             </li>`).join('')}
         </ul>
         ${result.ref ? referenceTable(result.ref) : ''}
-        <p class="feedback-note">Las celdas en rojo muestran en pequeño el valor esperado. Las columnas auxiliares no suman puntos, pero ayudan a comprobar los cálculos.</p>
+        <p class="feedback-note">Las respuestas correctas se marcan en verde; las incorrectas muestran el valor esperado en rojo. Las columnas auxiliares no suman puntos.</p>
       </div>
     </article>`;
 }
@@ -663,21 +669,14 @@ function applyCellStatuses(result) {
 function applyStatus(cell, ok, expected) {
   cell.dataset.status = ok ? 'ok' : 'bad';
   if (!ok) {
-    const span = document.createElement('span');
-    span.className = 'expected';
-    span.textContent = String(expected);
-    cell.append(span);
+    cell.textContent = String(expected);
+    cell.classList.remove('is-empty');
   }
 }
 
 function applyDerivedStatus(cell, ok, expected) {
   cell.classList.add(ok ? 'is-ok' : 'is-bad');
-  if (!ok) {
-    const span = document.createElement('span');
-    span.className = 'expected';
-    span.textContent = String(expected);
-    cell.append(span);
-  }
+  if (!ok) cell.textContent = String(expected);
 }
 
 function cssEscape(value) {

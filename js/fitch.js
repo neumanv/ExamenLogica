@@ -12,6 +12,31 @@ import {
 } from './logic.js';
 import { $, esc, uid, scoreTone, formatScore } from './dom.js';
 
+const FITCH_RULES = [
+  'Premisa adicional',
+  'Repetición',
+  'I→',
+  'E→',
+  'I¬',
+  'E¬',
+  'I∧',
+  'E∧',
+  'I∨',
+  'E∨',
+  'I↔',
+  'E↔',
+  'Modus Tollens',
+  'Transitiva condicional',
+  'Silogismo Hipotético',
+  'Silogismo Disyuntivo',
+  'Dilema Constructivo',
+  'De Morgan',
+  'Doble Negación',
+  'Reducción al absurdo',
+  'Ex falso quodlibet',
+  'Teorema',
+];
+
 let ctx = null;
 let bound = false;
 let rootEl = null;
@@ -50,6 +75,7 @@ export function mount(root, context) {
   if (!bound) {
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
+    root.addEventListener('change', onChange);
     bound = true;
   }
 
@@ -85,9 +111,18 @@ function onClick(event) {
 }
 
 function onInput(event) {
-  if (!ctx) return;
   const field = event.target.closest('[data-step-field]');
-  if (!field) return;
+  if (!field || field.tagName === 'SELECT') return;
+  updateStepField(field);
+}
+
+function onChange(event) {
+  const field = event.target.closest('select[data-step-field]');
+  if (field) updateStepField(field);
+}
+
+function updateStepField(field) {
+  if (!ctx) return;
 
   const step = currentSteps().find((item) => item.id === field.dataset.id);
   if (!step) return;
@@ -190,6 +225,20 @@ function focusStep(id) {
   if (input) input.focus();
 }
 
+function renderRuleOptions(selectedRule) {
+  const hasSelectedRule = FITCH_RULES.includes(selectedRule);
+  const legacyOption = selectedRule && !hasSelectedRule
+    ? `<option value="${esc(selectedRule)}" selected disabled>${esc(selectedRule)} (elige otra regla)</option>`
+    : '';
+  const options = FITCH_RULES.map((rule) => `
+    <option value="${esc(rule)}"${rule === selectedRule ? ' selected' : ''}>${esc(rule)}</option>`).join('');
+
+  return `
+    <option value="" disabled${selectedRule ? '' : ' selected'}>Selecciona una regla</option>
+    ${legacyOption}
+    ${options}`;
+}
+
 /* ------------------------------------------------------------------ */
 /* Render                                                              */
 /* ------------------------------------------------------------------ */
@@ -256,9 +305,10 @@ function renderSteps() {
         <input class="fitch-input mono" data-step-field="formula" data-id="${esc(step.id)}"
                value="${esc(step.formula)}" placeholder="fórmula" spellcheck="false" autocomplete="off"
                aria-label="Fórmula del paso ${number}">
-        <input class="fitch-input fitch-rule" data-step-field="rule" data-id="${esc(step.id)}"
-               value="${esc(step.rule)}" list="fitch-rules" placeholder="regla" autocomplete="off"
-               aria-label="Regla del paso ${number}">
+        <select class="fitch-input fitch-rule" data-step-field="rule" data-id="${esc(step.id)}"
+                aria-label="Regla del paso ${number}">
+          ${renderRuleOptions(step.rule)}
+        </select>
         <input class="fitch-input fitch-refs" data-step-field="refs" data-id="${esc(step.id)}"
                value="${esc(step.refs)}" placeholder="${isAssumption ? '' : '1, 2'}" autocomplete="off"
                aria-label="Referencias del paso ${number}">
@@ -792,7 +842,7 @@ function renderSolution(result) {
     return `
       <div class="solution-block">
         <div class="solution-head">
-          <h4>Solución</h4>
+          <h4>Una posible solución</h4>
           <span class="tag">${proofLabel}</span>
         </div>
         <p class="solution-caption">${esc(solution.caption)}</p>
@@ -806,7 +856,7 @@ function renderSolution(result) {
   return `
     <div class="solution-block">
       <div class="solution-head">
-        <h4>Solución</h4>
+        <h4>Una posible solución</h4>
         <span class="tag">${proofLabel}</span>
       </div>
       <p class="solution-caption">${esc(solution.caption)}</p>
