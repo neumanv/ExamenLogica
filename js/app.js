@@ -475,18 +475,45 @@ function renderEnunciado() {
   const text = state.exercise?.enunciado || '';
   const tokens = text.split(/(\s+)/);
   let index = 0;
+  let activeRun = null;
+  let html = '';
 
-  const html = tokens.map((token) => {
-    if (/^\s*$/.test(token)) return token;
+  const closeRun = () => {
+    if (!activeRun) return;
+    html += `<span class="mark" aria-hidden="true">${esc(activeRun)}</span></span>`;
+    activeRun = null;
+  };
+
+  tokens.forEach((token) => {
+    if (/^\s*$/.test(token)) {
+      const nextMark = state.answers.annotations[index] || null;
+      if (activeRun && activeRun === nextMark) html += token;
+      else {
+        closeRun();
+        html += token;
+      }
+      return;
+    }
+
     const tokenIndex = index;
     index += 1;
     const mark = state.answers.annotations[tokenIndex] || null;
-    const markHtml = mark ? `<span class="mark" style="${annotationStyle(mark)}">${esc(mark)}</span>` : '';
+    if (mark) {
+      if (activeRun !== mark) {
+        closeRun();
+        html += `<span class="annotation-run" style="${annotationStyle(mark)}">`;
+        activeRun = mark;
+      }
+    } else {
+      closeRun();
+    }
+
     const tokenStyle = mark ? ` style="${annotationStyle(mark)}"` : '';
     const aria = mark ? `${token}. Etiqueta: ${mark}` : `${token}. Sin etiqueta`;
-    return `<span class="token${mark ? ' has-marks' : ''}" data-token="${tokenIndex}" role="button" tabindex="0"${tokenStyle} aria-label="${esc(aria)}">${markHtml}${esc(token)}</span>`;
-  }).join('');
+    html += `<span class="token${mark ? ' has-marks' : ''}" data-token="${tokenIndex}" role="button" tabindex="0"${tokenStyle} aria-label="${esc(aria)}">${esc(token)}</span>`;
+  });
 
+  closeRun();
   $('#annotated-text').innerHTML = html;
 }
 
