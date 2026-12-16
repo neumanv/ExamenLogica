@@ -1,0 +1,8 @@
+node_modules/
+tmp-*
+.env
+.env.*
+!.env.example
+config.local.json
+.DS_Store
+Thumbs.db

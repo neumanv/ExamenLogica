@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Cuaderno interactivo para practicar formalización, deducción natural estilo Fitch y tablas de verdad con ayuda de IA.">
+  <title>Lógica · Cuaderno de prácticas</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Ctext x='32' y='44' font-family='monospace' font-size='34' fill='%23ffffff' text-anchor='middle'%3E%E2%8A%A2%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<header class="app-header">
+  <div class="shell header-inner">
+    <a class="brand" href="#" id="brand-home" aria-label="Lógica, cuaderno de prácticas">
+      <span class="brand-mark" aria-hidden="true">⊢</span>
+      <span class="brand-text">
+        <strong>Lógica</strong>
+        <span>Cuaderno de prácticas</span>
+      </span>
+    </a>
+    <div class="header-actions">
+      <button type="button" class="btn btn-secondary btn-sm history-toggle" id="history-toggle"
+              aria-controls="history-panel" aria-expanded="false">
+        Historial <span class="history-toggle-count" id="history-toggle-count">0</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="shell">
+  <div class="app-layout">
+    <div class="app-main">
+  <section class="hero" id="hero">
+    <div class="hero-main">
+      <p class="eyebrow">Lógica proposicional · Práctica guiada · 5 puntos</p>
+      <h1>Del lenguaje natural a la demostración.</h1>
+      <p class="hero-lead">
+        Formaliza un razonamiento, deduce su conclusión con reglas de inferencia y comprueba la validez con una tabla de verdad.
+        Un cuaderno universitario, en pantalla, con corrección detallada.
+      </p>
+
+      <div class="hero-controls">
+        <div class="segmented" id="difficulty" role="group" aria-label="Dificultad de la actividad">
+          <button type="button" data-difficulty="basico" aria-pressed="true">Básico</button>
+          <button type="button" data-difficulty="examen" aria-pressed="false">Tipo Examen</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" id="generate">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Generar actividad</span>
+        </button>
+      </div>
+
+      <p class="hero-note">
+        Para generar actividades, configura la IA en el archivo <code>.env</code> o
+        <button type="button" class="link" id="load-demo">carga un ejemplo</button>.
+      </p>
+      <button type="button" class="link link-back" id="back-to-exercise" hidden>← Volver a la actividad actual</button>
+
+      <div class="inline-error" id="hero-error" hidden></div>
+    </div>
+
+    <aside class="hero-aside" aria-hidden="true">
+      <div class="paper">
+        <div class="paper-head"><span>Cuaderno · 12</span><span>⊢</span></div>
+        <div class="paper-line"><span class="paper-num">1</span><span>a → b</span></div>
+        <div class="paper-line"><span class="paper-num">2</span><span>b → c</span></div>
+        <div class="paper-line"><span class="paper-num">3</span><span>a</span></div>
+        <div class="paper-line paper-indent"><span class="paper-num">4</span><span>¬c</span><span class="paper-tag">supuesto</span></div>
+        <div class="paper-line paper-indent"><span class="paper-num">5</span><span>b</span><span class="paper-tag">E→</span></div>
+        <div class="paper-line paper-indent"><span class="paper-num">6</span><span>⊥</span><span class="paper-tag">E¬</span></div>
+        <div class="paper-line"><span class="paper-num">7</span><span>c</span><span class="paper-tag">I¬</span></div>
+        <div class="paper-goal">⊢ c</div>
+      </div>
+      <div class="hero-steps">
+        <span><b>01</b> Formaliza</span>
+        <span><b>02</b> Deduce</span>
+        <span><b>03</b> Comprueba</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="loading-card" id="loading" hidden aria-live="polite">
+    <span class="spinner spinner-dark" aria-hidden="true"></span>
+    <div>
+      <strong>La IA está preparando la actividad</strong>
+      <p>Redactando un razonamiento coherente, sus cuatro premisas y la formalización de referencia…</p>
+    </div>
+  </section>
+
+  <div id="workspace" hidden>
+    <div class="workspace-bar">
+      <div class="workspace-meta">
+        <span class="badge" id="ws-difficulty">Básico</span>
+        <span class="muted" id="ws-topic">Actividad</span>
+      </div>
+      <div class="workspace-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="reset-answers">Reiniciar respuestas</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="new-activity">Nueva actividad</button>
+      </div>
+    </div>
+
+    <section class="card exercise-card" aria-labelledby="ex-topic">
+      <div class="exercise-head">
+        <div>
+          <p class="eyebrow">Enunciado</p>
+          <h2 id="ex-topic">Razonamiento lógico</h2>
+        </div>
+        <span class="source-chip" id="ex-source">IA</span>
+      </div>
+
+      <div class="variables" id="variables"></div>
+
+      <div class="annotation-block">
+        <div class="annot-toolbar" id="annot-toolbar" role="toolbar" aria-label="Etiquetas para anotar el texto">
+          <span class="annot-label">Anotación opcional</span>
+          <button type="button" class="annot-tool" data-annot="a" aria-pressed="false">a</button>
+          <button type="button" class="annot-tool" data-annot="b" aria-pressed="false">b</button>
+          <button type="button" class="annot-tool" data-annot="c" aria-pressed="false">c</button>
+          <span class="annot-sep" aria-hidden="true"></span>
+          <button type="button" class="annot-tool" data-annot="¬" aria-pressed="false">¬</button>
+          <button type="button" class="annot-tool" data-annot="→" aria-pressed="false">→</button>
+          <button type="button" class="annot-tool" data-annot="∧" aria-pressed="false">∧</button>
+          <button type="button" class="annot-tool" data-annot="∨" aria-pressed="false">∨</button>
+          <button type="button" class="annot-tool" data-annot="↔" aria-pressed="false">↔</button>
+          <button type="button" class="annot-tool" data-annot="⊢" aria-pressed="false">⊢</button>
+          <button type="button" class="annot-clear" id="annot-clear">Limpiar</button>
+        </div>
+        <p class="annotated-text" id="annotated-text"></p>
+        <p class="annot-hint">Cada palabra admite una sola etiqueta. Elige una etiqueta y arrastra sobre varias palabras para marcarlas; empieza sobre una palabra con esa misma etiqueta para desmarcarlas. También puedes hacer clic o tocarlas de una en una.</p>
+      </div>
+
+      <details class="premises-details" id="premises-details"></details>
+    </section>
+
+    <section class="card apartado" id="apartado-1" aria-labelledby="a1-title">
+      <div class="apartado-head">
+        <div class="apartado-title">
+          <span class="apartado-num" aria-hidden="true">01</span>
+          <div>
+            <h2 id="a1-title">Formalización del razonamiento</h2>
+            <p>Traduce cada premisa y la conclusión al lenguaje formal. Al corregir se desbloquearán los apartados 2 y 3.</p>
+          </div>
+        </div>
+        <div class="apartado-actions">
+          <span class="points">1.00 pt</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-correct="a1">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-text">Corregir apartado</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="apartado-body">
+        <div class="field-grid">
+          <label class="field">
+            <span class="field-label"><b>1</b> Premisa 1</span>
+            <input class="mono" data-formal="p1" placeholder="p. ej. a → b" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label"><b>2</b> Premisa 2</span>
+            <input class="mono" data-formal="p2" placeholder="p. ej. b → c" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label"><b>3</b> Premisa 3</span>
+            <input class="mono" data-formal="p3" placeholder="p. ej. a" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label"><b>4</b> Premisa 4</span>
+            <input class="mono" data-formal="p4" placeholder="p. ej. ¬c → ¬a" spellcheck="false" autocomplete="off">
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label"><span class="turnstile">⊢</span> Conclusión</span>
+          <input class="mono" data-formal="conclusion" placeholder="p. ej. c" spellcheck="false" autocomplete="off">
+        </label>
+
+        <div id="feedback-a1" class="feedback-slot" aria-live="polite"></div>
+        <p class="unlock-note" id="unlock-note"><b>Corrige este apartado</b> para desbloquear la deducción y la tabla de verdad.</p>
+      </div>
+    </section>
+
+    <section class="card apartado" id="apartado-2" aria-labelledby="a2-title">
+      <div class="apartado-head">
+        <div class="apartado-title">
+          <span class="apartado-num" aria-hidden="true">02</span>
+          <div>
+            <h2 id="a2-title">Deducción natural estilo Fitch</h2>
+            <p>Construye la prueba paso a paso; al corregir verás la solución completa.</p>
+          </div>
+        </div>
+        <div class="apartado-actions">
+          <span class="points">2.00 pt</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-correct="a2">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-text">Corregir apartado</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="apartado-body">
+        <div class="fitch-board">
+          <div class="fitch-reference" id="fitch-reference"></div>
+          <div class="fitch-editor">
+            <div class="fitch-toolbar">
+              <button type="button" class="btn btn-secondary btn-sm" data-fitch="add">+ Añadir línea</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-fitch="open">+ Abrir subprueba</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-fitch="close">Cerrar subprueba</button>
+              <span class="fitch-hint">Cada supuesto se abre con «Premisa adicional».</span>
+            </div>
+
+            <div class="fitch-table-head" aria-hidden="true">
+              <span class="head-num">#</span>
+              <span class="head-indent"></span>
+              <span>Fórmula</span>
+              <span>Regla</span>
+              <span>Referencias</span>
+              <span></span>
+            </div>
+            <div id="fitch-steps" class="fitch-steps"></div>
+          </div>
+        </div>
+
+        <div id="feedback-a2" class="feedback-slot" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card apartado" id="apartado-3" aria-labelledby="a3-title">
+      <div class="apartado-head">
+        <div class="apartado-title">
+          <span class="apartado-num" aria-hidden="true">03</span>
+          <div>
+            <h2 id="a3-title">Tabla de verdad binaria</h2>
+            <p>Completa las columnas con 0 y 1. Las columnas de resultado se calculan solas.</p>
+          </div>
+        </div>
+        <div class="apartado-actions">
+          <span class="points">2.00 pt</span>
+          <button type="button" class="btn btn-secondary btn-sm" data-correct="a3">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="btn-text">Corregir apartado</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="apartado-body">
+        <div class="tt-premises" id="tt-premises" aria-label="Premisas y conclusión del ejercicio"></div>
+
+        <div class="table-toolbar">
+          <button type="button" class="btn btn-secondary btn-sm" id="tt-add-aux">+ Añadir columna auxiliar</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="tt-clear">Vaciar tabla</button>
+          <span class="table-hint">Haz clic en una celda o pulsa <kbd>0</kbd> / <kbd>1</kbd>. Usa las flechas para moverte.</span>
+        </div>
+
+        <div class="table-wrap" id="tt-container"></div>
+
+        <div class="validity-row">
+          <span class="validity-label">Clasificación del condicional</span>
+          <div class="segmented segmented-wrap" id="tt-classification" role="group" aria-label="Clasificación del condicional">
+            <button type="button" data-tt-class="tautologia" aria-pressed="false">Tautología (válido)</button>
+            <button type="button" data-tt-class="contingencia" aria-pressed="false">Contingencia (no válido)</button>
+            <button type="button" data-tt-class="contradiccion" aria-pressed="false">Contradicción (no válido)</button>
+          </div>
+        </div>
+
+        <div id="feedback-a3" class="feedback-slot" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card final-card" id="final-card" aria-labelledby="final-title">
+      <div class="final-head">
+        <div>
+          <p class="eyebrow">Boletín</p>
+          <h2 id="final-title">Corrección final</h2>
+          <p>Corrige los tres apartados y obtén la nota global sobre 5 puntos.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" id="correct-all">
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-text">Corregir todo y calcular nota</span>
+        </button>
+      </div>
+      <div id="final-summary" class="summary" aria-live="polite"></div>
+    </section>
+  </div>
+    </div>
+
+    <aside class="card history-panel" id="history-panel" aria-labelledby="history-title">
+      <div class="history-head">
+        <div>
+          <p class="eyebrow">Registro</p>
+          <h2 id="history-title">Ejercicios hechos</h2>
+        </div>
+        <div class="history-head-actions">
+          <span class="history-count" id="history-count">0</span>
+          <button type="button" class="icon-btn history-close" id="history-close" aria-label="Cerrar historial">×</button>
+        </div>
+      </div>
+      <p class="history-copy">Se guardan al corregir los tres apartados. Pulsa uno para volver a verlo.</p>
+      <div class="history-list" id="history-list"></div>
+      <button type="button" class="link danger history-clear" id="history-clear" hidden>Vaciar historial</button>
+    </aside>
+  </div>
+</main>
+
+<div class="history-backdrop" id="history-backdrop" hidden></div>
+
+<div class="symbol-bar" id="symbol-bar" hidden role="toolbar" aria-label="Símbolos lógicos">
+  <span class="symbol-label">Símbolos</span>
+  <div class="symbol-buttons">
+    <button type="button" data-symbol="¬" title="Negación">¬</button>
+    <button type="button" data-symbol="→" title="Condicional">→</button>
+    <button type="button" data-symbol="↔" title="Bicondicional">↔</button>
+    <button type="button" data-symbol="∧" title="Conjunción">∧</button>
+    <button type="button" data-symbol="∨" title="Disyunción">∨</button>
+    <button type="button" data-symbol="(" title="Abrir paréntesis">(</button>
+    <button type="button" data-symbol=")" title="Cerrar paréntesis">)</button>
+    <button type="button" data-symbol="⊢" title="Turnstile">⊢</button>
+    <button type="button" data-symbol="∴" title="Por tanto">∴</button>
+  </div>
+</div>
+
+<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+<datalist id="fitch-rules">
+  <option value="Premisa adicional"></option>
+  <option value="Repetición"></option>
+  <option value="I→"></option>
+  <option value="E→"></option>
+  <option value="I¬"></option>
+  <option value="E¬"></option>
+  <option value="I∧"></option>
+  <option value="E∧"></option>
+  <option value="I∨"></option>
+  <option value="E∨"></option>
+  <option value="I↔"></option>
+  <option value="E↔"></option>
+  <option value="Modus Tollens"></option>
+  <option value="Transitiva condicional"></option>
+  <option value="Silogismo Hipotético"></option>
+  <option value="Silogismo Disyuntivo"></option>
+  <option value="Dilema Constructivo"></option>
+  <option value="De Morgan"></option>
+  <option value="Doble Negación"></option>
+  <option value="Reducción al absurdo"></option>
+  <option value="Ex falso quodlibet"></option>
+  <option value="Teorema"></option>
+</datalist>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

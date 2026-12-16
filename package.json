@@ -1,0 +1,11 @@
+{
+  "name": "examen-logica",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cuaderno interactivo de lógica proposicional: formalización, deducción natural estilo Fitch y tablas de verdad con ayuda de IA.",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}
