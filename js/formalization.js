@@ -18,6 +18,7 @@ export function createAnswers() {
     p2: '',
     p3: '',
     p4: '',
+    p5: '',
     conclusion: '',
   };
 }
@@ -55,6 +56,13 @@ function syncInputs(root) {
   root.querySelectorAll('[data-formal]').forEach((input) => {
     const key = input.dataset.formal;
     input.value = ctx.answers.formal[key] ?? '';
+    if (key.startsWith('p')) {
+      const premiseIndex = Number(key.slice(1));
+      const applicable = premiseIndex <= ctx.exercise.premisas.length;
+      input.disabled = !applicable;
+      const label = input.closest('.field');
+      if (label) label.hidden = !applicable;
+    }
   });
 }
 
@@ -99,29 +107,29 @@ function compareField(label, input, expectedFormal, points) {
 export function review(exercise, formal) {
   const items = [];
   let score = 0;
+  const premiseCount = exercise.premisas.length;
+  const pointPerField = 1 / (premiseCount + 1);
 
   exercise.premisas.forEach((premise, index) => {
     const item = compareField(
       `Premisa ${index + 1}`,
       formal[`p${index + 1}`],
       premise.formal,
-      0.2,
+      pointPerField,
     );
     if (item.ok) score += item.points;
     items.push(item);
   });
 
-  const conclusion = compareField('Conclusión', formal.conclusion, exercise.conclusion.formal, 0.2);
+  const conclusion = compareField('Conclusión', formal.conclusion, exercise.conclusion.formal, pointPerField);
   if (conclusion.ok) score += conclusion.points;
   items.push(conclusion);
 
   score = round2(clamp(score, 0, 1));
 
   const correct = items.filter((item) => item.ok).length;
-  const missing = items.filter((item) => !item.ok && !String(formal[fieldFor(item.label)] || '').trim()).length;
   let summary = `${correct} de ${items.length} campos son correctos.`;
   if (score >= 1) summary = 'Formalización completa y correcta.';
-  else if (missing === items.length) summary = 'Todavía no has introducido ninguna formalización.';
   else if (score >= 0.8) summary = 'Muy cerca: revisa los campos marcados en rojo.';
 
   return {
@@ -145,20 +153,47 @@ function fieldFor(label) {
 /* Fusión con la corrección de IA                                       */
 /* ------------------------------------------------------------------ */
 
-export function applyAi(local, ai) {
+export function applyAi(local, ai, premiseCount) {
   const score = Number(ai?.puntuacion);
-  const safeScore = Number.isFinite(score) ? round2(clamp(score, 0, 1)) : local.score;
+  const aiScore = Number.isFinite(score) ? round2(clamp(score, 0, 1)) : local.score;
+  const safeScore = Number.isFinite(premiseCount) && premiseCount <= 5
+    ? round2(clamp(Math.max(local.score, aiScore), 0, 1))
+    : aiScore;
 
   const asList = (value) => (Array.isArray(value) ? value.filter(Boolean).map(String) : []);
+  const applicableText = (text) => {
+    if (!Number.isFinite(premiseCount)) return true;
+
+    const referencedNumbers = [
+      ...Array.from(
+        text.matchAll(/\b(?:premisa|campo|p)\s*(?:n(?:[úu]mero)?[.º°]?\s*|#)?(\d+)\b/gi),
+        (match) => Number(match[1]),
+      ),
+      ...Array.from(
+        text.matchAll(/\b(\d+)\s*(?:ª|º|°)?\s+premisa\b/gi),
+        (match) => Number(match[1]),
+      ),
+    ];
+    if (referencedNumbers.some((number) => number > premiseCount)) return false;
+
+    const ordinals = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta'];
+    return !ordinals.some((ordinal, index) => (
+      index + 1 > premiseCount
+      && new RegExp(`(?:${ordinal}\\s+(?:premisa|campo)|(?:premisa|campo)\\s+${ordinal})`, 'i').test(text)
+    ));
+  };
+  const filteredList = (value) => asList(value).filter(applicableText);
+  let summary = String(ai?.resumen || local.summary);
+  if (!applicableText(summary)) summary = local.summary;
 
   return {
     ...local,
     score: safeScore,
     source: 'gemini',
-    summary: String(ai?.resumen || local.summary),
-    strengths: asList(ai?.aciertos),
-    issues: asList(ai?.errores),
-    suggestions: asList(ai?.sugerencias),
+    summary,
+    strengths: filteredList(ai?.aciertos),
+    issues: filteredList(ai?.errores),
+    suggestions: filteredList(ai?.sugerencias),
     warning: '',
   };
 }

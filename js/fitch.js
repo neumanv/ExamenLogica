@@ -6,6 +6,7 @@ import {
   astToString,
   areEquivalent,
   entails,
+  evaluate,
   formatAssignment,
   round2,
   clamp,
@@ -273,6 +274,7 @@ function renderSteps() {
   if (!container || !ctx) return;
 
   const steps = ctx.answers.fitch.steps;
+  const firstStepNumber = ctx.exercise.premisas.length + 1;
 
   if (!steps.length) {
     container.innerHTML = `
@@ -285,7 +287,7 @@ function renderSteps() {
 
   let previousLevel = 0;
   container.innerHTML = steps.map((step, index) => {
-    const number = index + 5;
+    const number = index + firstStepNumber;
     const isAssumption = step.level > previousLevel;
     const starts = [];
     for (let level = 1; level <= step.level; level += 1) {
@@ -332,11 +334,11 @@ function normaliseRule(rule) {
   return String(rule || '').trim().toLowerCase();
 }
 
-function checkReferences(refs, currentNumber, totalSteps) {
+function checkReferences(refs, currentNumber, totalSteps, premiseCount) {
   const text = String(refs || '').trim();
   if (!text) return { ok: true, message: '' };
 
-  const maxLine = 4 + totalSteps;
+  const maxLine = premiseCount + totalSteps;
   const parts = text.split(',').map((part) => part.trim()).filter(Boolean);
 
   for (const part of parts) {
@@ -387,7 +389,7 @@ function analyzeSteps(premiseAsts, parseErrors, rawSteps) {
       rule: String(raw.rule || ''),
       refs: String(raw.refs || ''),
     };
-    const number = index + 5;
+    const number = index + premiseAsts.length + 1;
     const isAssumption = step.level > previousLevel;
 
     while (stack.length && step.level < stack[stack.length - 1].level) stack.pop();
@@ -442,7 +444,7 @@ function analyzeSteps(premiseAsts, parseErrors, rawSteps) {
       }
     }
 
-    const refs = checkReferences(step.refs, number, rawSteps.length);
+    const refs = checkReferences(step.refs, number, rawSteps.length, premiseAsts.length);
     item.refsOk = refs.ok;
     if (!refs.ok) {
       item.ok = false;
@@ -509,8 +511,18 @@ function buildReferenceProof(exercise, premiseAsts, conclusionAst, parseErrors) 
       rule: 'Premisa adicional',
       refs: '',
     },
-    { level: 1, formula: '⊥', rule: 'E¬', refs: '1, 2, 3, 4, 5' },
-    { level: 0, formula: astToString(conclusionAst), rule: 'I¬', refs: '5-6' },
+    {
+      level: 1,
+      formula: '⊥',
+      rule: 'E¬',
+      refs: Array.from({ length: premiseAsts.length + 1 }, (_, index) => index + 1).join(', '),
+    },
+    {
+      level: 0,
+      formula: astToString(conclusionAst),
+      rule: 'I¬',
+      refs: `${premiseAsts.length + 1}-${premiseAsts.length + 2}`,
+    },
   ];
   const raaItems = analyzeSteps(premiseAsts, parseErrors, raaSteps);
   return { source: 'raa', lines: raaItems.map(toSolutionLine) };
@@ -543,12 +555,13 @@ function shiftRefs(refs, threshold, shift) {
   }).join(', ');
 }
 
-function buildSolution(exercise, premiseAsts, conclusionAst, parseErrors, referenceEntails, counterexample, items, steps, conclusionReached) {
+function buildSolution(exercise, premiseAsts, conclusionAst, parseErrors, referenceEntails, counterexample, counterexampleRow, items, steps, conclusionReached) {
   if (!referenceEntails) {
     return {
       kind: 'invalid',
       message: 'No existe una deducción válida: el razonamiento no es válido, así que la conclusión no se deduce de las premisas.',
       counterexample,
+      counterexampleRow,
       justification: String(exercise.justificacion || '').trim(),
     };
   }
@@ -565,13 +578,13 @@ function buildSolution(exercise, premiseAsts, conclusionAst, parseErrors, refere
   const userHasLines = items.some((item) => item.rawFormula.trim());
   const canContinue = userHasLines
     && !conclusionReached
-    && matchedPrefix > 0
     && matchedPrefix < refProof.lines.length;
 
   if (canContinue) {
     const shift = steps.length - matchedPrefix;
-    const fromNumber = 5 + steps.length;
-    const threshold = 4 + matchedPrefix;
+    const firstStepNumber = premiseAsts.length + 1;
+    const fromNumber = firstStepNumber + steps.length;
+    const threshold = premiseAsts.length + matchedPrefix;
 
     const userLines = items.map((item) => ({
       number: item.number,
@@ -585,7 +598,7 @@ function buildSolution(exercise, premiseAsts, conclusionAst, parseErrors, refere
 
     const continuationLines = refProof.lines.slice(matchedPrefix).map((line, offset) => ({
       ...line,
-      number: 5 + steps.length + offset,
+      number: firstStepNumber + steps.length + offset,
       refs: shiftRefs(line.refs, threshold, shift),
     }));
 
@@ -645,11 +658,19 @@ export function review(exercise, answers) {
   const items = analyzeSteps(premiseAsts, parseErrors, steps);
 
   let counterexample = '';
+  let counterexampleRow = null;
   let referenceEntails = exercise.validez;
   if (!parseErrors.length && premiseAsts.length === exercise.premisas.length && conclusionAst) {
     const truth = entails(premiseAsts, conclusionAst);
     referenceEntails = truth.entails;
-    if (!truth.entails) counterexample = formatAssignment(truth.counterexample.env);
+    if (!truth.entails) {
+      counterexample = formatAssignment(truth.counterexample.env);
+      counterexampleRow = {
+        assignment: counterexample,
+        premises: premiseAsts.map((ast) => evaluate(ast, truth.counterexample.env)),
+        conclusion: evaluate(conclusionAst, truth.counterexample.env),
+      };
+    }
   }
 
   const derived = items.filter((item) => !item.assumption && item.rawFormula.trim());
@@ -692,6 +713,7 @@ export function review(exercise, answers) {
     parseErrors,
     referenceEntails,
     counterexample,
+    counterexampleRow,
     items,
     steps,
     conclusionReached,
@@ -790,10 +812,10 @@ export function showFeedback(result) {
       <div class="feedback-body">
         <p class="feedback-summary">${esc(result.summary)}</p>
         ${result.warning ? `<p class="feedback-warning">${esc(result.warning)}</p>` : ''}
+        ${renderSolution(result)}
         <ul class="check-list">
           ${stepItems || '<li class="check is-neutral"><span class="check-icon" aria-hidden="true">·</span><div class="check-content"><span class="check-detail">No hay pasos que evaluar.</span></div></li>'}
         </ul>
-        ${renderSolution(result)}
         ${result.strengths?.length ? listBlock('Aciertos', result.strengths, 'ok') : ''}
         ${result.issues?.length ? listBlock('Errores señalados', result.issues, 'bad') : ''}
         ${result.suggestions?.length ? listBlock('Sugerencias', result.suggestions, 'note') : ''}
@@ -809,7 +831,7 @@ function renderSolution(result) {
       return `
         <div class="solution-block">
           <div class="solution-head"><h4>Solución</h4></div>
-          <div class="callout callout-warning"><strong>Contraejemplo:</strong> con ${esc(result.counterexample)} las cuatro premisas son verdaderas y la conclusión es falsa.</div>
+          <div class="callout callout-warning"><strong>Contraejemplo:</strong> con ${esc(result.counterexample)} todas las premisas son verdaderas y la conclusión es falsa.</div>
         </div>`;
     }
     return '';
@@ -823,7 +845,8 @@ function renderSolution(result) {
           <span class="tag tag-warning">No válido</span>
         </div>
         <p class="solution-caption">${esc(solution.message)}</p>
-        ${solution.counterexample ? `<div class="callout callout-warning"><strong>Contraejemplo:</strong> con ${esc(solution.counterexample)} las cuatro premisas son verdaderas y la conclusión es falsa.</div>` : ''}
+        ${solution.counterexample ? `<div class="callout callout-warning"><strong>Contraejemplo:</strong> con ${esc(solution.counterexample)} todas las premisas son verdaderas y la conclusión es falsa.</div>` : ''}
+        ${solution.counterexampleRow ? renderCounterexampleTable(solution.counterexampleRow) : ''}
         ${solution.justification ? `<p class="solution-justification">${esc(solution.justification)}</p>` : ''}
       </div>`;
   }
@@ -861,6 +884,28 @@ function renderSolution(result) {
       </div>
       <p class="solution-caption">${esc(solution.caption)}</p>
       <div class="solution-proof" role="table" aria-label="Deducción completa">${renderProofLines(solution.lines)}</div>
+    </div>`;
+}
+
+function renderCounterexampleTable(row) {
+  return `
+    <div class="solution-proof solution-truth-wrap">
+      <table class="solution-truth-table" aria-label="Fila del contraejemplo">
+        <thead>
+          <tr>
+            <th>Asignación</th>
+            ${row.premises.map((_, index) => `<th>P${index + 1}</th>`).join('')}
+            <th>Conclusión</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>${esc(row.assignment)}</th>
+            ${row.premises.map((value) => `<td>${value}</td>`).join('')}
+            <td>${row.conclusion}</td>
+          </tr>
+        </tbody>
+      </table>
     </div>`;
 }
 

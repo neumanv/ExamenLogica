@@ -1596,6 +1596,13 @@ kbd {
   background: #FDFDFD;
 }
 .solution-proof.is-continued { border-color: #CFCFCF; background: #FAFAFA; }
+.solution-truth-wrap { width: fit-content; max-width: 100%; }
+.solution-truth-table { width: auto; border-collapse: collapse; font-family: var(--mono); font-size: 11.5px; }
+.solution-truth-table th,
+.solution-truth-table td { min-width: 48px; padding: 7px 10px; border-right: 1px solid var(--border); text-align: center; }
+.solution-truth-table th { color: var(--muted); font-weight: 600; }
+.solution-truth-table td { color: var(--ok); font-weight: 700; }
+.solution-truth-table td:last-child { color: var(--err); }
 .sol-row {
   display: grid;
   grid-template-columns: 32px auto minmax(110px, 1fr) minmax(80px, 130px) 80px;
@@ -1908,6 +1915,57 @@ kbd {
 }
 .truth-tip p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .truth-tip strong { color: var(--ink); }
+.truth-tip-method {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 9px;
+  background: #FAFAFA;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.rules-connectors-sheet {
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+}
+.connector-grid {
+  display: grid;
+  width: min(900px, 100%);
+  margin: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.connector-tip {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.connector-symbol {
+  display: grid;
+  min-height: 42px;
+  place-items: center;
+  border-radius: 8px;
+  background: #F3F4F6;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.connector-tip strong { color: var(--ink); font-size: 12px; }
+.connector-tip p { margin: 3px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.connector-tip code { color: var(--ink); font-family: var(--mono); }
 .truth-tip-implication { border-color: var(--ink); }
 .truth-tip-method {
   grid-column: 1 / -1;
@@ -2039,6 +2097,10 @@ kbd {
   .rules-tab { width: 100%; }
   .rules-sheet { padding: 10px; }
   .truth-tips { gap: 7px; }
+  .connector-grid { grid-template-columns: 1fr; gap: 7px; }
+  .connector-tip { min-height: 58px; grid-template-columns: 44px minmax(0, 1fr); padding: 7px 9px; }
+  .connector-symbol { min-height: 34px; font-size: 13px; }
+  .connector-tip p { font-size: 11px; }
   .truth-tip { min-height: 54px; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; padding: 7px 9px; }
   .truth-symbol { min-height: 34px; font-size: 12px; }
   .truth-tip p, .truth-tip-method { font-size: 11px; }

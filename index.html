@@ -89,7 +89,7 @@
     <span class="spinner spinner-dark" aria-hidden="true"></span>
     <div>
       <strong>La IA está preparando la actividad</strong>
-      <p>Redactando un razonamiento coherente, sus cuatro premisas y la formalización de referencia…</p>
+      <p>Redactando un razonamiento coherente, sus premisas y la formalización de referencia…</p>
     </div>
   </section>
 
@@ -173,6 +173,10 @@
           <label class="field">
             <span class="field-label"><b>4</b> Premisa 4</span>
             <input class="mono" data-formal="p4" placeholder="p. ej. ¬c → ¬a" spellcheck="false" autocomplete="off">
+          </label>
+          <label class="field" hidden>
+            <span class="field-label"><b>5</b> Premisa 5</span>
+            <input class="mono" data-formal="p5" placeholder="p. ej. ¬a → c" spellcheck="false" autocomplete="off">
           </label>
         </div>
 
@@ -260,15 +264,6 @@
 
         <div class="table-wrap" id="tt-container"></div>
 
-        <div class="validity-row">
-          <span class="validity-label">Clasificación del condicional</span>
-          <div class="segmented segmented-wrap" id="tt-classification" role="group" aria-label="Clasificación del condicional">
-            <button type="button" data-tt-class="tautologia" aria-pressed="false">Tautología (válido)</button>
-            <button type="button" data-tt-class="contingencia" aria-pressed="false">Contingencia (no válido)</button>
-            <button type="button" data-tt-class="contradiccion" aria-pressed="false">Contradicción (no válido)</button>
-          </div>
-        </div>
-
         <div id="feedback-a3" class="feedback-slot" aria-live="polite"></div>
       </div>
     </section>
@@ -341,6 +336,7 @@
       <button type="button" class="rules-tab" data-rule-tab="1" aria-pressed="false">Derivadas I</button>
       <button type="button" class="rules-tab" data-rule-tab="2" aria-pressed="false">Derivadas II</button>
       <button type="button" class="rules-tab" data-rule-tab="3" aria-pressed="false">Tablas de verdad</button>
+      <button type="button" class="rules-tab" data-rule-tab="4" aria-pressed="false">Conectores</button>
     </div>
     <div class="rules-pages" id="rules-pages">
       <figure class="rules-sheet" data-rule-sheet="0">
@@ -375,6 +371,80 @@
             <p><strong>Bicondicional:</strong> da 1 cuando los valores coinciden.</p>
           </div>
           <p class="truth-tip-method"><strong>Para fórmulas largas:</strong> calcula primero las subfórmulas entre paréntesis y deja la conectiva principal para el final.</p>
+        </div>
+      </section>
+      <section class="rules-sheet rules-connectors-sheet" data-rule-sheet="4" aria-label="Ejemplos de conectores y símbolos" hidden>
+        <div class="connector-grid">
+          <article class="connector-tip">
+            <span class="connector-symbol">¬</span>
+            <div>
+              <strong>Negación</strong>
+              <p>«No llueve» → <code>¬p</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">∧</span>
+            <div>
+              <strong>Conjunción</strong>
+              <p>«Llueve y hace frío» → <code>p ∧ q</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">∨</span>
+            <div>
+              <strong>Disyunción</strong>
+              <p>«Llueve o hace frío» → <code>p ∨ q</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">→</span>
+            <div>
+              <strong>Condicional</strong>
+              <p>«Si llueve, se moja la calle» → <code>p → q</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">↔</span>
+            <div>
+              <strong>Bicondicional</strong>
+              <p>«Aprueba si y solo si estudia» → <code>p ↔ q</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">( )</span>
+            <div>
+              <strong>Paréntesis</strong>
+              <p>«Si llueve y hace frío, se cancela» → <code>(p ∧ q) → r</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">⊥</span>
+            <div>
+              <strong>Contradicción</strong>
+              <p>«Llueve y no llueve» → <code>p ∧ ¬p</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">⊤</span>
+            <div>
+              <strong>Tautología</strong>
+              <p>«Llueve o no llueve» → <code>p ∨ ¬p</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">⊢</span>
+            <div>
+              <strong>Deducción</strong>
+              <p>«De las premisas se sigue la conclusión» → <code>p, p → q ⊢ q</code></p>
+            </div>
+          </article>
+          <article class="connector-tip">
+            <span class="connector-symbol">∴</span>
+            <div>
+              <strong>Por tanto</strong>
+              <p>«Llueve. Por tanto, se moja la calle» → <code>p ∴ q</code></p>
+            </div>
+          </article>
         </div>
       </section>
     </div>

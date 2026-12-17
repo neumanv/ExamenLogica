@@ -145,7 +145,13 @@ function restoreSession() {
   }
 
   const exercise = saved?.exercise;
-  if (!exercise || !Array.isArray(exercise.premisas) || exercise.premisas.length !== 4 || !exercise.conclusion) return;
+  if (
+    !exercise
+    || !Array.isArray(exercise.premisas)
+    || exercise.premisas.length < 1
+    || exercise.premisas.length > 5
+    || !exercise.conclusion
+  ) return;
 
   state.exercise = {
     ...exercise,
@@ -170,17 +176,21 @@ function restoreSession() {
   let a1 = validResult(results.a1) ? results.a1 : null;
   let a2 = validResult(results.a2) ? results.a2 : null;
   let a3 = validResult(results.a3) && results.a3.ref ? results.a3 : null;
+  const firstA2Line = Number(a2?.items?.[0]?.number ?? a2?.solution?.lines?.[0]?.number);
 
   // Las sesiones antiguas pueden contener resultados con el selector de validez
   // o con la columna de conclusión. Se recalculan con el corrector actual.
   try {
-    if (a1 && (!Array.isArray(a1.items) || a1.items.length !== 5)) {
+    if (a1 && (!Array.isArray(a1.items) || a1.items.length !== state.exercise.premisas.length + 1)) {
       a1 = Formalization.review(state.exercise, state.answers.formal);
     }
-    if (a2 && !a2.solution) {
+    if (a2 && (
+      !a2.solution
+      || (Number.isFinite(firstA2Line) && firstA2Line !== state.exercise.premisas.length + 1)
+    )) {
       a2 = Fitch.review(state.exercise, state.answers);
     }
-    if (a3 && a3.total !== 48) {
+    if (a3 && a3.total !== 8 * state.exercise.premisas.length + 16) {
       a3 = TruthTable.review(state.exercise, state.answers);
     }
   } catch {
@@ -228,7 +238,8 @@ function normalizeHistoryEntry(entry) {
   if (
     !exercise
     || !Array.isArray(exercise.premisas)
-    || exercise.premisas.length !== 4
+    || exercise.premisas.length < 1
+    || exercise.premisas.length > 5
     || !exercise.conclusion
   ) {
     return null;
@@ -610,7 +621,6 @@ function hasProgress() {
   if (Object.keys(state.answers.annotations).length) return true;
   if (Object.values(state.answers.formal).some((value) => String(value || '').trim())) return true;
   if (state.answers.fitch.steps.some((step) => step.formula.trim() || step.rule.trim() || step.refs.trim())) return true;
-  if (state.answers.table.classification) return true;
   if (state.answers.table.premises.some((column) => column.some((value) => value !== null))) return true;
   if (state.answers.table.aux.some((column) => column.cells.some((value) => value !== null))) return true;
   return Boolean(state.results.a1 || state.results.a2 || state.results.a3);
@@ -709,7 +719,7 @@ async function runCorrection(key) {
     }
     try {
       const ai = await correctFormalization(exercise, state.answers.formal, local);
-      return Formalization.applyAi(local, ai);
+      return Formalization.applyAi(local, ai, exercise.premisas.length);
     } catch (error) {
       return { ...local, warning: `La IA no respondió (${error.message}). Se muestra la corrección local.` };
     }
@@ -753,6 +763,9 @@ async function correctSection(key) {
   try {
     const result = await runCorrection(key);
     commitResult(key, result);
+    if (key === 'a2') {
+      $('#feedback-a2 .solution-block')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
     const max = key === 'a1' ? '1.00' : '2.00';
     toast(`Apartado corregido: ${formatScore(result.score)} / ${max}`, 'success');
   } catch (error) {

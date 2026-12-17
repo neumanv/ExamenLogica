@@ -7,20 +7,10 @@ import {
   astToString,
   evaluate,
   truthAssignments,
-  buildConditional,
-  classify,
   round2,
   clamp,
 } from './logic.js';
 import { $, esc, uid, scoreTone, formatScore } from './dom.js';
-
-const CLASS_LABELS = {
-  tautologia: 'Tautología (válido)',
-  contingencia: 'Contingencia (no válido)',
-  contradiccion: 'Contradicción (no válido)',
-};
-
-const TOTAL_CELLS = 48;
 
 let ctx = null;
 let bound = false;
@@ -31,8 +21,7 @@ let cachedRef = null;
 export function createAnswers() {
   return {
     aux: [],
-    premises: [0, 1, 2, 3].map(() => Array(8).fill(null)),
-    classification: null,
+    premises: Array.from({ length: 5 }, () => Array(8).fill(null)),
   };
 }
 
@@ -53,10 +42,7 @@ export function normalizeAnswers(raw) {
         cells: normalizeRow(column.cells),
       }))
       : [],
-    premises: [0, 1, 2, 3].map((index) => normalizeRow(raw.premises?.[index])),
-    classification: ['tautologia', 'contingencia', 'contradiccion'].includes(raw.classification)
-      ? raw.classification
-      : null,
+    premises: Array.from({ length: 5 }, (_, index) => normalizeRow(raw.premises?.[index])),
   };
 }
 
@@ -72,8 +58,6 @@ function buildReference(exercise) {
   const cVals = rows.map((row) => evaluate(conclusionAst, row.env));
   const conj = pVals.map((values) => (values.every((value) => value === 1) ? 1 : 0));
   const cond = conj.map((value, index) => (value === 1 && cVals[index] === 0 ? 0 : 1));
-  const condAst = buildConditional(premiseAsts, conclusionAst);
-
   const conclusionText = astToString(conclusionAst);
   const needsParens = ['imp', 'iff', 'and', 'or'].includes(conclusionAst.type);
   const conclusionLabel = needsParens ? `(${conclusionText})` : conclusionText;
@@ -85,8 +69,6 @@ function buildReference(exercise) {
     cVals,
     conj,
     cond,
-    cls: classify(condAst),
-    condAst,
     premiseAsts,
     conclusionAst,
     conclusionLabel,
@@ -114,6 +96,7 @@ function getReference() {
 export function mount(root, context) {
   rootEl = root;
   ctx = context;
+  ensurePremiseCount(ctx.exercise.premisas.length);
 
   if (!bound) {
     root.addEventListener('click', onClick);
@@ -130,6 +113,20 @@ export function mount(root, context) {
 
 function table() {
   return ctx.answers.table;
+}
+
+function ensurePremiseCount(count) {
+  const data = table();
+  if (!data || !Array.isArray(data.premises)) return;
+  data.premises = Array.from({ length: count }, (_, index) => (
+    Array.isArray(data.premises[index])
+      ? Array.from({ length: 8 }, (_, row) => (
+        data.premises[index][row] === 0 || data.premises[index][row] === 1
+          ? data.premises[index][row]
+          : null
+      ))
+      : Array(8).fill(null)
+  ));
 }
 
 function renderPremises() {
@@ -154,7 +151,7 @@ function renderPremises() {
       </span>
     </div>
     <div class="tt-premises-extra">
-      <span>α = P1 ∧ P2 ∧ P3 ∧ P4</span>
+      <span>α = ${exercise.premisas.map((_, index) => `P${index + 1}`).join(' ∧ ')}</span>
       <span>Resultado = ${esc(condLabel)}</span>
     </div>`;
 }
@@ -176,15 +173,6 @@ function onClick(event) {
   if (removeAux) {
     table().aux = table().aux.filter((column) => column.id !== removeAux.dataset.auxRemove);
     render();
-    ctx.save();
-    return;
-  }
-
-  const classButton = event.target.closest('[data-tt-class]');
-  if (classButton) {
-    const value = classButton.dataset.ttClass;
-    table().classification = table().classification === value ? null : value;
-    syncClassification();
     ctx.save();
     return;
   }
@@ -355,7 +343,8 @@ function render() {
       label: `Columna auxiliar ${column.formula || ''}, fila ${row + 1}`,
     })).join('');
 
-    const premiseCells = [0, 1, 2, 3].map((column) => cellHtml({
+    const premiseCount = ctx.exercise.premisas.length;
+    const premiseCells = Array.from({ length: premiseCount }, (_, column) => cellHtml({
       kind: 'premise',
       row,
       value: data.premises[column][row],
@@ -388,7 +377,7 @@ function render() {
         <col class="tt-col-index">
         <col span="3">
         ${auxCols}
-        <col span="4">
+        <col span="${ctx.exercise.premisas.length}">
         <col class="tt-col-conj">
         <col class="tt-col-cond">
       </colgroup>
@@ -397,21 +386,19 @@ function render() {
           <th rowspan="2" class="tt-index">#</th>
           <th colspan="3" class="group-start">Base</th>
           ${auxGroup}
-          <th colspan="4" class="group-start">Premisas</th>
+          <th colspan="${ctx.exercise.premisas.length}" class="group-start">Premisas</th>
           <th colspan="2" class="group-start">Resultado</th>
         </tr>
         <tr>
           <th>a</th><th>b</th><th>c</th>
           ${auxHeaders}
-          <th class="group-start">P1</th><th>P2</th><th>P3</th><th>P4</th>
-          <th class="group-start tt-derived-head" title="α = P1 ∧ P2 ∧ P3 ∧ P4">${conjLabel}</th>
+          ${ctx.exercise.premisas.map((_, index) => `<th class="${index === 0 ? 'group-start' : ''}">P${index + 1}</th>`).join('')}
+          <th class="group-start tt-derived-head" title="α = ${ctx.exercise.premisas.map((_, index) => `P${index + 1}`).join(' ∧ ')}">${conjLabel}</th>
           <th class="tt-derived-head" title="${esc(condLabel)}">${esc(condLabel)}</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>`;
-
-  syncClassification();
 }
 
 function cellHtml({ kind, row, value, key, col, aux, label }) {
@@ -423,13 +410,6 @@ function cellHtml({ kind, row, value, key, col, aux, label }) {
               data-tt="${kind}" data-row="${row}" data-key="${esc(key)}"${dataCol}${dataAux}
               aria-label="${esc(label)}">${value === null ? '' : value}</button>
     </td>`;
-}
-
-function syncClassification() {
-  const value = table()?.classification;
-  document.querySelectorAll('#tt-classification [data-tt-class]').forEach((button) => {
-    button.setAttribute('aria-pressed', String(button.dataset.ttClass === value));
-  });
 }
 
 function addAuxColumn() {
@@ -451,9 +431,8 @@ function addAuxColumn() {
 function clearTable() {
   if (!window.confirm('¿Vaciar todos los valores de la tabla? Las columnas auxiliares se mantienen.')) return;
   const data = table();
-  data.premises = [0, 1, 2, 3].map(() => Array(8).fill(null));
+  data.premises = Array.from({ length: ctx.exercise.premisas.length }, () => Array(8).fill(null));
   data.aux.forEach((column) => { column.cells = Array(8).fill(null); });
-  data.classification = null;
   render();
   ctx.save();
   ctx.toast('Tabla vaciada.', 'neutral');
@@ -474,9 +453,7 @@ export function review(exercise, answers) {
       summary: 'No se pudo construir la tabla de referencia.',
       items: [],
       correct: 0,
-      total: TOTAL_CELLS,
-      classOk: false,
-      expectedClass: null,
+      total: 8 * exercise.premisas.length + 16,
       ref: null,
       warning: error.message,
     };
@@ -484,13 +461,14 @@ export function review(exercise, answers) {
 
   const data = answers.table;
   let correct = 0;
-  const total = TOTAL_CELLS;
-  const premiseCorrect = [0, 0, 0, 0];
+  const premiseCount = exercise.premisas.length;
+  const total = 8 * premiseCount + 16;
+  const premiseCorrect = Array(premiseCount).fill(0);
   let conjCorrect = 0;
   let condCorrect = 0;
 
   for (let row = 0; row < 8; row += 1) {
-    for (let column = 0; column < 4; column += 1) {
+    for (let column = 0; column < premiseCount; column += 1) {
       if (data.premises[column][row] === ref.pVals[row][column]) {
         correct += 1;
         premiseCorrect[column] += 1;
@@ -510,14 +488,13 @@ export function review(exercise, answers) {
     }
   }
 
-  const classOk = data.classification === ref.cls;
-  const score = round2(clamp(1.8 * (correct / total) + (classOk ? 0.2 : 0), 0, 2));
+  const score = round2(clamp(2 * (correct / total), 0, 2));
 
   const items = [
     {
-      label: 'Premisas (P1–P4)',
+      label: `Premisas (P1–P${premiseCount})`,
       ok: premiseCorrect.every((count) => count === 8),
-      detail: `${premiseCorrect.reduce((sum, count) => sum + count, 0)}/32 celdas correctas.`,
+      detail: `${premiseCorrect.reduce((sum, count) => sum + count, 0)}/${8 * premiseCount} celdas correctas.`,
     },
     {
       label: 'Conjunción de premisas (α)',
@@ -528,13 +505,6 @@ export function review(exercise, answers) {
       label: `Condicional final (${ref.condLabel})`,
       ok: condCorrect === 8,
       detail: `${condCorrect}/8 celdas correctas. Se calcula a partir de tu conjunción y de la conclusión del ejercicio.`,
-    },
-    {
-      label: 'Clasificación',
-      ok: classOk,
-      detail: classOk
-        ? 'La clasificación es correcta.'
-        : `La clasificación correcta es: ${CLASS_LABELS[ref.cls]}.`,
     },
   ];
 
@@ -548,9 +518,9 @@ export function review(exercise, answers) {
   }
 
   let summary;
-  if (correct === total && classOk) summary = '¡Tabla completa y correcta!';
-  else if (correct === 0 && data.classification === null) summary = 'La tabla todavía está vacía.';
-  else summary = `${correct} de ${total} celdas correctas y clasificación ${classOk ? 'acertada' : 'incorrecta'}.`;
+  if (correct === total) summary = '¡Tabla completa y correcta!';
+  else if (correct === 0) summary = 'La tabla todavía está vacía.';
+  else summary = `${correct} de ${total} celdas correctas.`;
 
   return {
     score,
@@ -559,8 +529,6 @@ export function review(exercise, answers) {
     items,
     correct,
     total,
-    classOk,
-    expectedClass: ref.cls,
     ref,
     warning: '',
   };
@@ -643,7 +611,7 @@ function applyCellStatuses(result) {
   const data = table();
 
   for (let row = 0; row < 8; row += 1) {
-    for (let column = 0; column < 4; column += 1) {
+    for (let column = 0; column < ctx.exercise.premisas.length; column += 1) {
       const cell = rootEl.querySelector(`[data-tt="premise"][data-col="${column}"][data-row="${row}"]`);
       if (cell) applyStatus(cell, data.premises[column][row] === ref.pVals[row][column], ref.pVals[row][column]);
     }
@@ -686,6 +654,7 @@ function cssEscape(value) {
 
 function referenceTable(ref) {
   const condLabel = ref.condLabel || 'α → c';
+  const premiseHeaders = ref.pVals[0].map((_, index) => `<th>P${index + 1}</th>`).join('');
   const rows = ref.rows.map((assignment, index) => `
     <tr>
       <th>${assignment.bits.join('')}</th>
@@ -695,16 +664,15 @@ function referenceTable(ref) {
     </tr>`).join('');
 
   return `
-    <details class="reference-table">
-      <summary>Ver la tabla correcta</summary>
+    <details class="reference-table" open>
+      <summary>Tabla correcta</summary>
       <div class="table-wrap">
         <table class="tt tt-mini">
           <thead>
-            <tr><th>a b c</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>α</th><th>${esc(condLabel)}</th></tr>
+            <tr><th>a b c</th>${premiseHeaders}<th>α</th><th>${esc(condLabel)}</th></tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
-      <p class="reference-caption">Clasificación de ${esc(condLabel)}: <strong>${CLASS_LABELS[ref.cls]}</strong>.</p>
     </details>`;
 }
